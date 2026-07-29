@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Solo el documento "abarrotes/products" y "abarrotes/sales" son usados por la app.
+    // Estas reglas permiten leer y escribir sin autenticación (útil para empezar rápido).
+    // Si tu tienda va a estar expuesta públicamente, considera agregar Firebase
+    // Authentication y restringir el acceso — ver la sección de seguridad en el README.
+    match /abarrotes/{document} {
+      allow read, write: if true;
+    }
+  }
+}
