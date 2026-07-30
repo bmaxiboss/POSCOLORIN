@@ -1,120 +1,113 @@
-# La Esquina — App de Abarrotes
+# Botillería El Colorín — POS + Inventario
 
-App de punto de venta e inventario para una tienda de abarrotes, con datos guardados
-en la nube (Firebase Firestore) y sincronización en tiempo real entre dispositivos.
+App de punto de venta e inventario a medida para una botillería de barrio.
+Construida como PWA (React + Vite) con Firebase Firestore como base de datos,
+con **persistencia offline real**: si se cae internet un viernes en la noche,
+la app sigue vendiendo localmente y sincroniza sola al volver la señal.
+
+## Usuarios de prueba (PIN de 4 dígitos)
+
+| Rol | PIN | Puede |
+|---|---|---|
+| Admin (dueño) | `1234` | Todo: inventario, precios, reportes, ganancias, historial |
+| Cajero | `0000` | Vender y usar la caja (no ve ganancias ni reportes) |
+
+Cámbialos apenas la tengas corriendo (colección `users` en Firestore).
+
+⚠️ **Nota de seguridad honesta:** por ahora el control de roles es del lado del
+cliente (la app oculta lo que un cajero no debería ver/tocar), no está reforzado
+en el servidor. Para una botillería con acceso físico controlado a la caja
+registradora esto es razonable como punto de partida. Si más adelante quieres
+que sea imposible de saltarse incluso manipulando la app, se agrega Firebase
+Authentication con roles (`custom claims`) — puedo ayudarte a montarlo después.
 
 ## 1. Crear tu proyecto de Firebase (gratis)
 
-1. Ve a https://console.firebase.google.com y da clic en **"Agregar proyecto"**.
-2. Ponle un nombre (ej. `la-esquina-abarrotes`) y crea el proyecto. No necesitas
-   activar Google Analytics.
-3. En el menú lateral, entra a **Compilación → Firestore Database** y da clic en
-   **"Crear base de datos"**.
-   - Elige la región más cercana a ti.
-   - Modo de inicio: puedes elegir **"modo de prueba"** para probar rápido (expira
-     en 30 días) — más abajo te dejo las reglas definitivas para copiar y pegar.
-4. En el menú lateral, entra a **Configuración del proyecto** (ícono de engrane) →
-   baja hasta **"Tus apps"** → clic en el ícono `</>` (Web) → ponle un apodo y
-   registra la app.
-5. Firebase te va a mostrar un bloque `firebaseConfig` con varias claves
-   (`apiKey`, `authDomain`, etc). Los vas a necesitar en el paso 3.
+1. https://console.firebase.google.com → "Agregar proyecto" (sin Analytics).
+2. **Compilación → Firestore Database → Crear base de datos** (elige tu región,
+   modo de prueba está bien para empezar).
+3. **Configuración del proyecto → Tus apps → `</>` (Web)** → registra la app y
+   copia el bloque `firebaseConfig`.
 
-Este proyecto entra perfectamente en el **plan gratuito Spark** de Firebase para
-una tienda pequeña (Firestore da 50,000 lecturas y 20,000 escrituras gratis al día).
+## 2. Reglas de seguridad
 
-## 2. Reglas de seguridad de Firestore
+Copia el contenido de `firestore.rules` en Firebase Console → Firestore →
+pestaña Reglas → Publicar. (Son reglas abiertas a propósito — ver nota arriba.)
 
-Por defecto dejé las reglas en `firestore.rules` abiertas (cualquiera con el enlace
-puede leer/escribir), para que puedas empezar sin configurar autenticación. Para
-aplicarlas:
+## 3. Variables de entorno
 
-1. En Firebase Console → Firestore Database → pestaña **"Reglas"**.
-2. Copia y pega el contenido de `firestore.rules` de este proyecto.
-3. Publica.
+```bash
+cp .env.example .env
+```
+Pega ahí las claves del paso 1.3.
 
-**Importante:** estas reglas son abiertas a propósito para simplificar el arranque.
-Si vas a compartir la app públicamente (no solo en tu celular/computadora), considera
-agregar Firebase Authentication (correo/contraseña) y restringir `allow read, write`
-a usuarios autenticados — puedo ayudarte a agregar eso cuando quieras.
-
-## 3. Configurar las variables de entorno
-
-1. Copia `.env.example` a un archivo nuevo llamado `.env`:
-   ```
-   cp .env.example .env
-   ```
-2. Abre `.env` y pega los valores que Firebase te dio en el paso 1.5, por ejemplo:
-   ```
-   VITE_FIREBASE_API_KEY=AIzaSy...
-   VITE_FIREBASE_AUTH_DOMAIN=la-esquina-abarrotes.firebaseapp.com
-   VITE_FIREBASE_PROJECT_ID=la-esquina-abarrotes
-   VITE_FIREBASE_STORAGE_BUCKET=la-esquina-abarrotes.appspot.com
-   VITE_FIREBASE_MESSAGING_SENDER_ID=123456789
-   VITE_FIREBASE_APP_ID=1:123456789:web:abcdef
-   ```
-3. El archivo `.env` **no se sube a GitHub** (ya está en `.gitignore`) — tus claves
-   quedan solo en tu computadora y en donde despliegues la app.
-
-## 4. Correrla en tu computadora
+## 4. Correr localmente
 
 ```bash
 npm install
 npm run dev
 ```
 
-Abre la URL que te muestre la terminal (normalmente `http://localhost:5173`).
+## 5. Subir a GitHub
 
-## 5. Subirla a GitHub
+Ya está inicializado con `git init` y un primer commit.
 
-Ya dejé el repositorio inicializado localmente con un primer commit. Para subirlo:
+```bash
+git remote add origin https://github.com/TU-USUARIO/TU-REPO.git
+git branch -M main
+git push -u origin main
+```
 
-1. Crea un repositorio vacío en https://github.com/new (no marques "Add a README",
-   ya tenemos uno).
-2. En tu terminal, dentro de esta carpeta:
-   ```bash
-   git remote add origin https://github.com/TU-USUARIO/TU-REPO.git
-   git branch -M main
-   git push -u origin main
-   ```
-   (Reemplaza `TU-USUARIO/TU-REPO` con los tuyos.)
-
-## 6. Publicarla en internet (opcional, también gratis)
-
-La forma más directa ya que usas Firebase es **Firebase Hosting**:
+## 6. Publicarla (opcional)
 
 ```bash
 npm install -g firebase-tools
 firebase login
-firebase init hosting   # elige el proyecto que ya creaste, carpeta "dist", SPA: sí
+firebase init hosting   # elige tu proyecto, carpeta "dist", SPA: sí
 npm run build
 firebase deploy
 ```
 
-Te dará una URL tipo `https://la-esquina-abarrotes.web.app` accesible desde
-cualquier celular o computadora, con los mismos datos sincronizados.
+## Qué incluye
 
-Alternativas igual de gratuitas: **Vercel** o **Netlify** (conectas el repo de
-GitHub y detectan Vite automáticamente) — útil si prefieres no usar Firebase Hosting.
+**Vender**
+- Modo Escáner (compatible con lector de código de barras USB/Bluetooth) y modo
+  Catálogo con búsqueda por categoría.
+- Botones grandes de acceso rápido para productos sin código (hielo, bolsas,
+  cigarro suelto).
+- Combos configurables, vendidos como una sola línea al precio cerrado.
+- Control de envases retornables por línea del carrito (con envase / sin envase,
+  con cobro adicional automático).
+- Descuento manual (% o monto).
+- Multi-pago: efectivo (con cambio), tarjeta, transferencia, o dividido entre los tres.
+- Venta en espera: deja un ticket "pausado" y atiende al siguiente cliente.
+- Impresión de ticket 80mm (o 58mm) vía diálogo de impresión del navegador,
+  con opción de no imprimir.
 
-## Estructura del proyecto
+**Inventario** (solo Admin)
+- Catálogo con stock separado bodega/vitrina y alerta de stock mínimo.
+- Gestión de combos.
+- Registro rápido de mermas por rotura/daño (descuenta stock al instante).
+- Libro de envases: cargos automáticos por venta sin envase + registro manual
+  de devoluciones (acredita y regresa el envase a bodega).
 
-```
-src/
-  App.jsx        → toda la lógica y las vistas (Vender, Inventario, Historial, Reportes)
-  firebase.js     → conexión a Firestore
-  main.jsx        → punto de entrada de React
-  index.css       → Tailwind + fuentes
-firestore.rules    → reglas de seguridad de la base de datos
-firebase.json       → configuración para Firebase Hosting
-```
+**Caja**
+- Apertura de turno (tarde/noche) con fondo inicial.
+- Registro rápido de entradas/salidas de efectivo (ej. pagarle al proveedor de
+  hielo) durante el turno.
+- Cierre con **arqueo ciego**: cuentas el efectivo físico antes de que el sistema
+  te muestre lo que esperaba, para no sesgar el conteo.
 
-## Funciones incluidas
+**Historial y Reportes** (solo Admin)
+- Ventas recientes con método de pago.
+- Reportes por semana/mes: ingresos, **ganancia neta** (usando el costo de cada
+  producto), ticket promedio, gráfica por día, productos más vendidos, desglose
+  por método de pago, e historial de cierres de turno con sus diferencias.
 
-- **Vender**: modo Escáner (compatible con lectores de código de barras USB/Bluetooth,
-  que funcionan como teclado) y modo Catálogo con búsqueda.
-- **Cobro** con Efectivo, Tarjeta o Mixto, con cálculo de cambio.
-- **Inventario** con alertas de bajo stock y códigos de barra por producto.
-- **Historial** de ventas con método de pago.
-- **Reportes** por semana o mes: ingresos, ticket promedio, gráfica por día,
-  productos más vendidos y desglose por método de pago.
-- **Corte de caja** del día (efectivo esperado vs. tarjeta).
+## Impresión térmica (siguiente paso)
+
+La Fase 1 usa el diálogo de impresión del navegador con una hoja de estilo a
+80mm — funciona con cualquier impresora térmica configurada como impresora del
+sistema (USB), sin SDKs adicionales. Si más adelante quieres imprimir sin que
+aparezca el diálogo (integración directa ESC/POS por Bluetooth/USB), es la
+siguiente mejora natural y la puedo agregar cuando quieras.
